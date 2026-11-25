@@ -230,6 +230,28 @@ while dodging spiky shells. Endless.
   if it failed, an array when loaded, and superseded responses are discarded via
   `boardRequest`. One shared status let a fast "this week" reply mark "all time" as loaded
   while it was still in flight, so it wrongly claimed the board was down.
+- **From the Nov 2026 QA pass:**
+  - **Read the finger the event is about** (`changedTouches`, not `touches[0]`). While one
+    finger held down to swim, a second finger on Pause was read at the FIRST finger's spot,
+    so you couldn't pause without letting go.
+  - **A button that appears under a finger needs a grace period.** The sound button shows up
+    exactly where the pause button was; a double-tap on Pause muted the game. It ignores
+    taps for `MENU_TAP_GRACE` after the menu opens.
+  - **Leave Cmd/Ctrl/Alt key combinations to the browser**, and count only the LEFT mouse
+    button as a press (a right-click's "mouse up" never arrives; the dolphin kept rising).
+  - **Resume the audio whenever it isn't `running`**, not only when `suspended` — iOS leaves
+    it `interrupted` after a call or app switch.
+  - **A page with floored buttons must count those floors when it picks its scale**
+    (`boardLayout()`). The high-score page shrank around its fixed-size tabs and Back button
+    until Back fell onto the iPhone home bar. And on WIDE screens the Back button now sits
+    beside the list rather than under it, which is what keeps the scores at 13px+ on every
+    phone instead of ~10px.
+  - The reusable fuzzer lives at `~/Desktop/kudr-app/qa/fuzz.js` (NOT in this folder — it
+    would be published with the site). Load it into the running game and call
+    `runFuzz(frames, seed)`: random taps, touches, keys, resizes, notch insets, broken
+    storage and ten kinds of network failure, with every request faked locally so it can
+    never touch the real board. It checks for crashes, stuck presses, leaked canvas state
+    and impossible states. 60,000 frames ran clean after these fixes.
 - **Test the Android app on a real phone, not an emulator.** Erik removed the Android
   emulators from this Mac (Nov 2026) and tests on his Pixel 10 Pro over USB
   (`adb devices`, then `adb -s <serial> install -r app-debug.apk`). The emulator was never

@@ -159,6 +159,7 @@
   // Restart throws the current run away, so it takes two taps: the first one
   // "arms" the button for this long, and only a second tap in that time restarts.
   const RESTART_CONFIRM = 3;
+  const MENU_TAP_GRACE = 0.5;  // seconds the pause menu's sound button ignores taps after opening
   const SCREEN_POP     = 0.3;  // seconds the game-over / pause panels take to pop in
 
   // --- DIFFICULTY RAMP --------------------------------------------------
@@ -429,8 +430,36 @@
 
   // --- leaderboard ---
   function boardLayout() {
-    const s = Math.min(pageMaxScale(), (pageH() - 30) / 520, (viewW - 24) / 340);
-    return { s: s, cx: viewW / 2, top: (pageH() - 520 * s) / 2 };
+    // The page is one tall column: title, tabs, ten rows, Back button — 520
+    // units at scale 1. Two things keep it readable on a phone held sideways,
+    // where there are only ~400 real pixels of height:
+    //  - WIDE screens put the Back button BESIDE the list instead of under it,
+    //    so the list gets the whole height (440 units, not 520). Shrinking the
+    //    column to fit had the scores down to ~10pt for a 7-year-old.
+    //  - The tabs and Back button have minimum sizes that don't shrink with
+    //    the page, so the scale is chosen with those already counted (38 and
+    //    46 are their own heights within the column). Ignoring them slid the
+    //    Back button off the bottom, onto the iPhone's home bar.
+    const wide = viewW >= viewH * 1.5;
+    const room = pageH() - 30, tabMin = realPx(44), backMin = realPx(48);
+    let s;
+    if (wide) {
+      const half = viewW / 2 - safeR - 12;        // space right of centre for list + button
+      s = Math.min(pageMaxScale(), room / 440, (room - tabMin) / (440 - 38),
+                   half / 328, (half - 130) / 178);   // 178: list half-width + gap; 150/130: button
+    } else {
+      s = Math.min(pageMaxScale(), (viewW - 24) / 340,
+        room / 520,                               // nothing at its minimum
+        (room - tabMin) / (520 - 38),             // tabs at their minimum
+        (room - backMin) / (520 - 46),            // Back button at its minimum
+        (room - tabMin - backMin) / (520 - 38 - 46));   // both
+    }
+    s = Math.max(0.2, s);
+    const tabExtra = Math.max(0, tabMin - 38 * s);
+    const backExtra = wide ? 0 : Math.max(0, backMin - 46 * s);
+    const total = (wide ? 440 : 520) * s + tabExtra + backExtra;
+    const top = (pageH() - total) / 2;
+    return { wide: wide, s: s, cx: viewW / 2, top: top, bottom: top + total, tabExtra: tabExtra };
   }
   function boardTabRect(i) {
     const L = boardLayout();
@@ -441,7 +470,11 @@
   function boardBackRect() {
     const L = boardLayout();
     const w = Math.max(130, 150 * L.s), h = Math.max(realPx(48), 46 * L.s);
-    return { x: L.cx - w / 2, y: L.top + 462 * L.s, w: w, h: h };
+    // Wide: to the right of the list, its bottom level with the last row.
+    if (L.wide) return { x: L.cx + 178 * L.s, y: L.bottom - h - 14 * L.s, w: w, h: h };
+    // + tabExtra: if the tabs are at their minimum height, everything below
+    // them (the list, then this button) has moved down by that much.
+    return { x: L.cx - w / 2, y: L.top + 462 * L.s + L.tabExtra, w: w, h: h };
   }
 
   // --- HUD (score + lives, top left) ---
@@ -768,8 +801,11 @@
       soundOut.gain.value = soundOn ? 1 : 0;
       soundOut.connect(audioCtx.destination);
     }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume();
+    // Not only "suspended": after a phone call or an app switch iOS leaves it
+    // "interrupted", and the game stayed silent until the page was reloaded.
+    if (audioCtx.state !== 'running') {
+      const p = audioCtx.resume();
+      if (p && p.catch) p.catch(() => {});   // refused (no tap yet)? try again on the next one
     }
   }
 
@@ -953,6 +989,7 @@
   // Resume doesn't drop you straight back in: it counts "3, 2, 1" first (see
   // loop() and drawPauseMenu()), then finishResume() actually restarts play.
   function resumeGame() {
+    restartArmed = 0;   // whichever way you resume (tap, Enter, Escape, P), Restart stands down
     if (resumeCountdown <= 0) resumeCountdown = RESUME_STEP * 3;
   }
   function finishResume() {
@@ -1005,7 +1042,11 @@
 
   function readPointerPos(e) {
     if (!e) return;
-    const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
+    // changedTouches first: that's the finger this event is ABOUT. touches[0] is
+    // whichever finger went down first, so while a kid held one finger down to
+    // swim, a second finger tapping Pause was read as a tap where the FIRST one
+    // was — and you couldn't pause without letting go.
+    const t = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]);
     // Divided by zoom: the finger is in screen pixels, the game is in
     // zoomed ones (see resizeCanvas).
     if (t) { pointerX = t.clientX / zoom; pointerY = t.clientY / zoom; }
@@ -1013,6 +1054,9 @@
   }
 
   function handlePointerDown(e) {
+    // Right and middle clicks aren't presses. A right-click opens the browser's
+    // menu and its "mouse up" never reaches us, which left the dolphin rising.
+    if (e && e.type === 'mousedown' && e.button > 0) return;
     if (e) e.preventDefault(); // Extra safeguard for mobile touches
     readPointerPos(e);
     initAudio();
@@ -1058,6 +1102,10 @@
       if (resumeCountdown > 0) { isPressing = true; return; }
       const pm = pauseMenuRects();
       if (pointInRect(pointerX, pointerY, soundButtonRect())) {
+        // The sound button appears exactly where the pause button just was, so
+        // a double-tap on Pause would mute the game without anyone meaning to.
+        // It ignores taps for a moment after the menu opens.
+        if (screenAge < MENU_TAP_GRACE) return;
         restartArmed = 0;
         setSound(!soundOn);
         return;
@@ -1100,6 +1148,9 @@
   });
 
   window.addEventListener('keydown', (e) => {
+    // Cmd/Ctrl/Alt combinations belong to the browser (Cmd+M minimise, Cmd+P
+    // print, Cmd+R reload). Without this, Cmd+M muted the game and was blocked.
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (isPortrait()) { e.preventDefault(); return; }
     // --- initials entry has its own keyboard handling ---
     if (gameState === 'ENTER_INITIALS') {
@@ -2431,6 +2482,15 @@
       const titleY = viewH / 2 - titleFont * 2.4 - (personalBest > 0 ? creditFont : 0);
       ctx.fillStyle = '#FF69B4';
       ctx.font = `bold ${titleFont}px Arial`;
+      // On a narrow phone (worse with a camera cutout on the right) the title
+      // ran into the sound button in the corner. If its top reaches the button,
+      // shrink it until its right end stops short of it.
+      const snd = soundButtonRect();
+      if (titleY - titleFont * 0.8 < snd.y + snd.h + 6) {
+        const titleW = ctx.measureText('Kitty Unicorn Dolphin Rider').width;
+        const room = 2 * (snd.x - 12 - viewW / 2);
+        if (titleW > room) ctx.font = `bold ${titleFont * room / titleW}px Arial`;
+      }
       ctx.fillText('Kitty Unicorn Dolphin Rider', viewW / 2, titleY);
 
       ctx.fillStyle = 'white';
