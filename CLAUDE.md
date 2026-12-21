@@ -335,20 +335,26 @@ and store steps are in that repo's README.
   managed 3-8fps on a busy Mac and said nothing true about performance.
 
 ## Hosting — DONE, live
-**<https://kudr.eriksheridan.com>** — GitHub Pages from `erikrocks/kitty-unicorn-game`,
-custom domain set, HTTPS enforced, DNS `CNAME kudr → erikrocks.github.io` in place.
-**Push to `main` and it redeploys.** Nothing else to configure.
+**<https://kudr.sheridan.llc>** — GitHub Pages from `erikrocks/kitty-unicorn-game`, custom
+domain set by the `CNAME` file, HTTPS enforced. DNS: `CNAME kudr → erikrocks.github.io` in the
+sheridan.llc Cloudflare zone, **DNS only (grey cloud)** — proxied, GitHub can't renew its
+certificate. **Push to `main` and it redeploys.** Nothing else to configure.
 
-Why a subdomain and not `eriksheridan.com/kudr`: the apex is served by a *project* repo
-(`erikrocks/eriksheridan.com`) — there is no `erikrocks.github.io` user-site repo. A custom
-domain on a project repo serves ONLY that repo, so a path pointing at a different repo always
-404s. Don't retry the path approach; it cannot work without restructuring the whole site.
+**Moved from `kudr.eriksheridan.com` in Dec 2026** so the game lives under the company that
+publishes the apps. A Pages site can have only ONE custom domain, so the old address is a
+Cloudflare redirect (eriksheridan.com zone: the `kudr` record proxied, plus a Redirect Rule
+sending every path to the same path on kudr.sheridan.llc). Don't put the old domain back in
+`CNAME`. One side effect: the web version's saved best score, initials and sound setting
+live per address, so they didn't carry over (the apps are unaffected — they bundle the game).
+
+Why a subdomain and not a path like `eriksheridan.com/kudr`: a custom domain on a GitHub
+*project* repo serves ONLY that repo, so a path pointing at a different repo always 404s.
 
 **Verifying a deploy:** the Pages builds API (`/pages/builds/latest`) reports a *stale commit
 sha* — polling it will look like the deploy hung when it already shipped. Check the actual
 bytes instead:
 ```
-curl -sS -o /tmp/live.html "https://kudr.eriksheridan.com/?cb=$RANDOM"; diff /tmp/live.html index.html
+curl -sS -o /tmp/live.html "https://kudr.sheridan.llc/?cb=$RANDOM"; diff /tmp/live.html index.html
 ```
 
 Separately: `erikrocks/eriksheridan.com` now has **Enforce HTTPS on** (flipped Sep 2026),
