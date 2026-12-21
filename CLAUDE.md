@@ -315,7 +315,7 @@ repo containing nothing else.
 
 ## Native apps (iOS + Android) — `~/Desktop/kudr-app`
 Separate repo, same arrangement as `bubble-app`: a thin native wrapper per store (Swift
-`WKWebView` / Java `WebView`), landscape-locked, app ID `com.eriksheridan.kudr`. **Both pull
+`WKWebView` / Java `WebView`), landscape-locked, app ID `llc.sheridan.kudr`. **Both pull
 THIS `index.html` in at every build** — Xcode by file reference, Gradle by a sync task — so
 any change here ships in the apps next time they're built. Never edit a copy there. Build
 and store steps are in that repo's README.
