@@ -11,7 +11,7 @@
        / Dynamic Island. The HUD and pause button are kept clear of it using the
        safe-area insets (see readSafeArea). -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="description" content="Ride a dolphin, leap for rainbows, dodge the spiky things. A game designed by 7 year old Vivian.">
+  <meta name="description" content="Ride a dolphin, leap for rainbows, dodge the spiky things. A gentle ocean game for kids and grown-ups.">
 
   <!-- Installable web app. No service worker: Chrome no longer requires one,
        and the game already works offline on its own. -->
@@ -27,7 +27,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%88%3C/text%3E%3C/svg%3E">
 
   <meta property="og:title" content="Kitty Unicorn Dolphin Rider">
-  <meta property="og:description" content="Ride a dolphin, leap for rainbows, dodge the spiky things. A game designed by 7 year old Vivian.">
+  <meta property="og:description" content="Ride a dolphin, leap for rainbows, dodge the spiky things. A gentle ocean game for kids and grown-ups.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://kudr.eriksheridan.com/">
   <meta property="og:image" content="https://kudr.eriksheridan.com/icon-512.png">
@@ -2470,16 +2470,14 @@
       ctx.textAlign = 'center';
 
       let titleFont = Math.min(60, viewW * 0.06);
-      let creditFont = Math.max(12, Math.min(24, viewW * 0.035));
+      let bestFont = Math.max(14, Math.min(28, viewW * 0.04));
       let promptFont = Math.max(14, Math.min(30, viewW * 0.045));
 
-      // Each line is placed relative to the one above it. The old version
-      // measured title and credits from the screen centre independently, so on
-      // a narrow phone (where the title shrinks but the credit doesn't) they
-      // collided.
-      // Lifted when the "Your best" line is shown, so that line has room above
-      // the buttons instead of sitting on top of them.
-      const titleY = viewH / 2 - titleFont * 2.4 - (personalBest > 0 ? creditFont : 0);
+      // The title sits a little above the middle, and lifts when the "Your
+      // best" line is shown so that line has room above the buttons. (There
+      // used to be a two-line credit under the title too; it was taken off all
+      // platforms in Dec 2026.)
+      const titleY = viewH / 2 - titleFont * 1.2 - (personalBest > 0 ? bestFont * 1.3 : 0);
       ctx.fillStyle = '#FF69B4';
       ctx.font = `bold ${titleFont}px Arial`;
       // On a narrow phone (worse with a camera cutout on the right) the title
@@ -2493,16 +2491,10 @@
       }
       ctx.fillText('Kitty Unicorn Dolphin Rider', viewW / 2, titleY);
 
-      ctx.fillStyle = 'white';
-      ctx.font = `${creditFont}px Arial`;
-      const creditY = titleY + titleFont * 0.85 + creditFont * 1.1;
-      ctx.fillText('Designed and built by 7 year old Vivian,', viewW / 2, creditY);
-      ctx.fillText('with some help from AI.', viewW / 2, creditY + creditFont * 1.5);
-
       if (personalBest > 0) {
         ctx.fillStyle = '#7CFFB2';
-        ctx.font = `bold ${creditFont * 1.15}px Arial`;
-        ctx.fillText('Your best: ' + personalBest, viewW / 2, creditY + creditFont * 3.2);
+        ctx.font = `bold ${bestFont}px Arial`;
+        ctx.fillText('Your best: ' + personalBest, viewW / 2, titleY + titleFont * 0.55 + bestFont * 1.5);
       }
 
       // --- HOW TO PLAY + HIGH SCORES buttons ---

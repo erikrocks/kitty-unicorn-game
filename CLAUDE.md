@@ -104,8 +104,12 @@ while dodging spiky shells. Endless.
 - **Lives (3 to start) and a GAME OVER screen** with the final score and a **Try Again
   button** you have to actually hit — tapping anywhere used to wipe the score before you'd
   read it. Enter still works.
-- **Start screen** with the title, Vivian's credit, **How to play** and **High scores**
-  buttons side by side, and a blinking prompt. Tapping a button opens that page; tapping
+- **Start screen** with the title, your personal best, **How to play** and **High scores**
+  buttons side by side, and a blinking prompt. **No credit line, anywhere public** (Erik,
+  Dec 2026): the "Designed and built by 7 year old Vivian, with some help from AI" line was
+  taken off the game, the web page's descriptions, both store listings, the Play banner and
+  the sheridan.llc pages. Don't add Vivian's name or age back to anything players or the
+  stores see without asking; it's fine in code comments and these notes. Tapping a button opens that page; tapping
   anywhere else still just starts the game.
 - **Pause menu** (`PAUSED` state): a pause button top-right during play (also Escape / P,
   and automatic when you switch apps), with Resume, Restart, How to play and High scores —
