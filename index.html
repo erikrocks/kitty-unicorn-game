@@ -377,6 +377,21 @@
     return { x: L.cx - w / 2, y: L.top + howToSlots(L.wide).backY * L.s, w: w, h: h };
   }
 
+  // The privacy policy, linked from a small "Privacy" in the start screen's
+  // bottom-left corner. Google Play requires the link INSIDE the app as well as
+  // on the store page. Kept small and out of the way: it's for grown-ups.
+  const PRIVACY_URL = 'https://sheridan.llc/kudr/privacy/';
+  function privacyLinkRect() {
+    const font = Math.max(13, Math.min(16, viewH * 0.03));
+    ctx.save();                       // measuring sets the font; don't leak it
+    ctx.font = `${font}px Arial`;
+    const textW = ctx.measureText('Privacy').width;
+    ctx.restore();
+    // The tap area is bigger than the word, floored at Apple's 44pt minimum.
+    const w = Math.max(realPx(44), textW + 20), h = Math.max(realPx(44), font * 2.2);
+    return { x: 4 + safeL, y: viewH - safeB - h - 4, w: w, h: h, font: font };
+  }
+
   // Start screen now has two buttons side by side. Both are laid out from one
   // place so they can never overlap or drift apart.
   function startButtonRects() {
@@ -1069,6 +1084,7 @@
       if (pointInRect(pointerX, pointerY, soundButtonRect())) setSound(!soundOn);
       else if (pointInRect(pointerX, pointerY, sb.howTo)) gameState = 'HOWTO';
       else if (pointInRect(pointerX, pointerY, sb.board)) openLeaderboard();
+      else if (pointInRect(pointerX, pointerY, privacyLinkRect())) privacyArmed = true;   // opens on release
       else handleGameStart();
     } else if (gameState === 'ENTER_INITIALS') {
       if (inGrace()) return;
@@ -1127,14 +1143,36 @@
     }
   }
 
+  // The Privacy link opens when the finger LIFTS, not when it lands: browsers
+  // (Safari especially) only let a page open a new tab from a release or a
+  // click, and a press that slides off the link before lifting cancels it.
+  let privacyArmed = false;
+  function releasePrivacy(e) {
+    if (!privacyArmed) return;
+    privacyArmed = false;
+    readPointerPos(e);
+    if (gameState === 'START' && !isPortrait() &&
+        pointInRect(pointerX, pointerY, privacyLinkRect())) openPrivacyPolicy();
+  }
+  function openPrivacyPolicy() {
+    // On the website: a new tab, so the game stays where it was. In the apps,
+    // window.open either isn't supported (iOS returns null) or loads in place;
+    // both wrappers catch any page that isn't the game and hand it to Safari /
+    // the phone's browser instead.
+    let w = null;
+    try { w = window.open(PRIVACY_URL, '_blank'); } catch (err) { w = null; }
+    if (w) { try { w.opener = null; } catch (err) { /* cross-origin: fine */ } }
+    else location.href = PRIVACY_URL;
+  }
   window.addEventListener('mousemove', readPointerPos);
   window.addEventListener('mousedown', handlePointerDown);
-  window.addEventListener('mouseup', () => isPressing = false);
+  window.addEventListener('mouseup', e => { isPressing = false; releasePrivacy(e); });
   window.addEventListener('touchstart', handlePointerDown, { passive: false });
   // Only let go when the LAST finger lifts, so a two-finger hold doesn't drop
   // the moment one finger moves.
   window.addEventListener('touchend', e => {
     if (!e.touches || e.touches.length === 0) isPressing = false;
+    releasePrivacy(e);
   });
   // Without these the dolphin rose forever if the press ended somewhere we
   // never heard about: an iOS system gesture or notification (touchcancel),
@@ -2515,7 +2553,16 @@
                    viewW / 2, hb.y + hb.h + promptFont * 2.0);
       ctx.globalAlpha = 1.0;
 
+      // The Privacy link, bottom-left: quiet grey-white text, underlined so it
+      // reads as a link. Brighter while a mouse is over it.
+      const pr = privacyLinkRect();
       ctx.textAlign = 'left';
+      ctx.font = `${pr.font}px Arial`;
+      ctx.fillStyle = pointInRect(pointerX, pointerY, pr) ? 'white' : 'rgba(255,255,255,0.7)';
+      const px = pr.x + 10, py = pr.y + pr.h / 2 + pr.font * 0.35;
+      ctx.fillText('Privacy', px, py);
+      ctx.fillRect(px, py + 3, ctx.measureText('Privacy').width, 1);
+
       drawSoundButton();   // so a grown-up can mute it before a game even starts
     }
 

@@ -104,6 +104,11 @@ while dodging spiky shells. Endless.
 - **Lives (3 to start) and a GAME OVER screen** with the final score and a **Try Again
   button** you have to actually hit — tapping anywhere used to wipe the score before you'd
   read it. Enter still works.
+- **Privacy link** (Dec 2026): small underlined "Privacy" in the start screen's bottom-left,
+  opening `PRIVACY_URL` (https://sheridan.llc/kudr/privacy/). Google Play requires the policy
+  to be linked INSIDE the app, not just on the store page. It opens on RELEASE, not press —
+  browsers only allow a new tab from a click/lift — and in the apps both wrappers hand any
+  non-game URL to the phone's browser. Its tap area is floored at 44px like other controls.
 - **Start screen** with the title, your personal best, **How to play** and **High scores**
   buttons side by side, and a blinking prompt. **No credit line, anywhere public** (Erik,
   Dec 2026): the "Designed and built by 7 year old Vivian, with some help from AI" line was
